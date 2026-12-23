@@ -9,9 +9,7 @@ def naive_broadcast(data=None):
 
     if rank == 0:
         data = [1,2,3]
-        for i in range(comm.Get_size()):
-            if i == 0:
-                continue
+        for i in range(1, comm.Get_size()):
 
             time.sleep(DELAY)
             comm.send(data, dest=i, tag=11)
