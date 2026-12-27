@@ -32,29 +32,40 @@ def tree_scatter(data=None):
         if rank == lo and rank != mid: # send data
             time.sleep(DELAY)
 
-            localMid = (0 + len(data)) // 2           
-            comm.send(data[localMid:], dest=localMid, tag=11)
 
-            temp = data[localMid:]
+            localMid = (rank + hi) // 2           
+
+            if rank == 2:
+                print(f'SENDING: {rank=} {lo=} {mid=} {localMid=} {hi=}')
+
+            splitIndex = len(data) // 2
+            comm.send(data[splitIndex:], dest=localMid, tag=11)
+
+            temp = data[splitIndex:]
             print(f'{rank=} sending {temp} to {localMid}')
-            data = data[:localMid]
+            data = data[:splitIndex]
             #print(f'{rank=} has data {data=} {lo=} {localMid=} {hi=}')
 
         # only receive if you're not receiving from yourself and your rank is mid
         elif rank == mid and not received: # receive data
+
+            if rank == 2:
+                print(f'RECEIVING: {rank=} {lo=} {mid=} {hi=}')
+
             if lo == mid and lo != 0:
                 localLo = lo - 1
+                if rank == 2:
+                    print(f'Locallo updated: {localLo=}')
             else:
                 localLo = lo
-
-            #if rank == localLo:
-                #continue
+                if rank == 2:
+                    print(f'Locallo NOT updated: {localLo=}')
 
             received = True
             print(f'{rank=} expecting data from {localLo}')
             data = comm.recv(source=localLo, tag=11)
             print(f'{rank=} received {data=} from {localLo}')
-            #print(f'{rank=} has data {data=} {localLo=} {mid=} {hi=}')
+            print(f'{rank=} has data {data=} {localLo=} {mid=} {hi=}')
             oldLo = lo
             oldHi = hi
             lo = rank
