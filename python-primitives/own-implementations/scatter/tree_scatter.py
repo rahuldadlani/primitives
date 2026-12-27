@@ -1,5 +1,5 @@
 from mpi4py import MPI
-from math import log
+from math import log, ceil
 import time
 
 def tree_scatter(data=None):
@@ -10,19 +10,65 @@ def tree_scatter(data=None):
     size = comm.Get_size()
 
     if rank == 0:
+        if size == 0:
+            print('No data to split!')
+            return
+
         data = [i for i in range(size)]
+        print(f'INITIAL: Rank 0 has data {data=}')
 
-    for k in range(int(log(size, 2))):
-        if rank < 2**k:
+    lo = 0
+    hi = size
+
+    received = False
+
+    while lo < hi:
+        mid = (lo + hi) // 2
+
+        #if rank == 3:
+            #print(f'{rank=} {lo=} {hi=} {mid=}')
+
+        # only send if you're not sending to yourself and your rank is lo
+        if rank == lo and rank != mid: # send data
             time.sleep(DELAY)
-            comm.send(data[len(data) // 2:], dest=rank + 2**k, tag=11)
-            data = data[:len(data) // 2]
-            print(f'{rank=} now has {data=}')
 
-        elif 2**k <= rank < 2**(k + 1):
-            data = comm.recv(source=rank - 2**k, tag=11)
-            print(f'{rank=} received {data=}')
+            localMid = (0 + len(data)) // 2           
+            comm.send(data[localMid:], dest=localMid, tag=11)
 
+            temp = data[localMid:]
+            print(f'{rank=} sending {temp} to {localMid}')
+            data = data[:localMid]
+            #print(f'{rank=} has data {data=} {lo=} {localMid=} {hi=}')
+
+        # only receive if you're not receiving from yourself and your rank is mid
+        elif rank == mid and not received: # receive data
+            if lo == mid and lo != 0:
+                localLo = lo - 1
+            else:
+                localLo = lo
+
+            #if rank == localLo:
+                #continue
+
+            received = True
+            print(f'{rank=} expecting data from {localLo}')
+            data = comm.recv(source=localLo, tag=11)
+            print(f'{rank=} received {data=} from {localLo}')
+            #print(f'{rank=} has data {data=} {localLo=} {mid=} {hi=}')
+            oldLo = lo
+            oldHi = hi
+            lo = rank
+            hi = lo + len(data)
+            #print(f'{rank=} {oldLo=} and {oldHi=} new_{lo=} and new_{hi=}')
+            continue
+
+        if mid < rank:
+            lo = mid + 1
+        else:
+            hi = mid
+
+
+    print(f'FINAL: {rank=} has {data=} {lo=} {hi=}')
     return data
 
 

@@ -21,6 +21,7 @@ def tree_broadcast(data=None):
             data = comm.recv(source=rank - 2**k, tag=11)
             #print(f'{rank=} received {data=}')
 
+    print(f'{rank=} has {data=}')
     return data
 
 tree_broadcast()
