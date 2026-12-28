@@ -1,5 +1,4 @@
 from mpi4py import MPI
-from math import log, ceil
 import time
 
 def tree_scatter(data=None):
@@ -15,7 +14,7 @@ def tree_scatter(data=None):
             return
 
         data = [i for i in range(size)]
-        print(f'INITIAL: Rank 0 has data {data=}')
+        print(f'INITIAL: Rank 0 has {data=}')
 
     lo = 0
     hi = size
@@ -25,53 +24,45 @@ def tree_scatter(data=None):
     while lo < hi:
         mid = (lo + hi) // 2
 
-        #if rank == 3:
-            #print(f'{rank=} {lo=} {hi=} {mid=}')
-
         # only send if you're not sending to yourself and your rank is lo
-        if rank == lo and rank != mid: # send data
+        if rank == lo and rank != mid and data: # send data
             time.sleep(DELAY)
 
-
             localMid = (rank + hi) // 2           
-
-            if rank == 2:
-                print(f'SENDING: {rank=} {lo=} {mid=} {localMid=} {hi=}')
-
             splitIndex = len(data) // 2
+
+            print(f'SEND: {rank=} sending {data=} to {localMid} {lo=} {hi=} {mid=}')
             comm.send(data[splitIndex:], dest=localMid, tag=11)
 
-            temp = data[splitIndex:]
-            print(f'{rank=} sending {temp} to {localMid}')
             data = data[:splitIndex]
-            #print(f'{rank=} has data {data=} {lo=} {localMid=} {hi=}')
 
         # only receive if you're not receiving from yourself and your rank is mid
         elif rank == mid and not received: # receive data
 
-            if rank == 2:
-                print(f'RECEIVING: {rank=} {lo=} {mid=} {hi=}')
-
             if lo == mid and lo != 0:
                 localLo = lo - 1
-                if rank == 2:
-                    print(f'Locallo updated: {localLo=}')
             else:
                 localLo = lo
-                if rank == 2:
-                    print(f'Locallo NOT updated: {localLo=}')
+
+            if localLo == rank: # for when l=h=rank=0 to stop an infinite loop
+                hi = hi - 1
+                print(f'SAME: {rank=} {localLo=} {lo=} {hi=}')
+                continue
 
             received = True
-            print(f'{rank=} expecting data from {localLo}')
+
+            print(f'EXPECTED RECV: {rank=} expecting data from {localLo}')
             data = comm.recv(source=localLo, tag=11)
-            print(f'{rank=} received {data=} from {localLo}')
-            print(f'{rank=} has data {data=} {localLo=} {mid=} {hi=}')
+            print(f'RECV\'D: {rank=} received {data=} from {localLo}')
+
             oldLo = lo
             oldHi = hi
+
             lo = rank
             hi = lo + len(data)
-            #print(f'{rank=} {oldLo=} and {oldHi=} new_{lo=} and new_{hi=}')
+            #print(f'{rank=} {oldLo=} and {oldHi=} new_{lo=} and new_{hi=} and {localLo=}')
             continue
+
 
         if mid < rank:
             lo = mid + 1
