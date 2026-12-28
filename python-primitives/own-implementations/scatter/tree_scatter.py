@@ -31,10 +31,12 @@ def tree_scatter(data=None):
             localMid = (rank + hi) // 2           
             splitIndex = len(data) // 2
 
-            print(f'SEND: {rank=} sending {data=} to {localMid} {lo=} {hi=} {mid=}')
-            comm.send(data[splitIndex:], dest=localMid, tag=11)
+            dataRightHalf = data[splitIndex:]
+            dataLeftHalf = data[:splitIndex]
+            print(f'SEND: {rank=} sending {dataRightHalf=} to {localMid} {lo=} {hi=} {mid=}')
+            comm.send(dataRightHalf, dest=localMid, tag=11)
 
-            data = data[:splitIndex]
+            data = dataLeftHalf
 
         # only receive if you're not receiving from yourself and your rank is mid
         elif rank == mid and not received: # receive data
@@ -55,13 +57,13 @@ def tree_scatter(data=None):
             data = comm.recv(source=localLo, tag=11)
             print(f'RECV\'D: {rank=} received {data=} from {localLo}')
 
-            oldLo = lo
-            oldHi = hi
+            #oldLo = lo
+            #oldHi = hi
 
-            lo = rank
-            hi = lo + len(data)
-            #print(f'{rank=} {oldLo=} and {oldHi=} new_{lo=} and new_{hi=} and {localLo=}')
-            continue
+            #lo = rank
+            #hi = lo + len(data)
+            ##print(f'{rank=} {oldLo=} and {oldHi=} new_{lo=} and new_{hi=} and {localLo=}')
+            #continue
 
 
         if mid < rank:
