@@ -51,19 +51,25 @@ def tree_scatter(data=None):
                 print(f'SAME: {rank=} {localLo=} {lo=} {hi=}')
                 continue
 
+            if lo == rank:
+                hi = hi - 1
+                continue
+
             received = True
 
-            print(f'EXPECTED RECV: {rank=} expecting data from {localLo}')
+            #print(f'EXPECTED RECV: {rank=} expecting data from {localLo}')
+            print(f'EXPECTED RECV: {rank=} expecting data from {lo}')
             data = comm.recv(source=localLo, tag=11)
-            print(f'RECV\'D: {rank=} received {data=} from {localLo}')
+            #print(f'RECV\'D: {rank=} received {data=} from {localLo}')
+            print(f'RECV\'D: {rank=} received {data=} from {lo}')
 
-            #oldLo = lo
-            #oldHi = hi
+            oldLo = lo
+            oldHi = hi
 
-            #lo = rank
-            #hi = lo + len(data)
-            ##print(f'{rank=} {oldLo=} and {oldHi=} new_{lo=} and new_{hi=} and {localLo=}')
-            #continue
+            lo = rank
+            hi = lo + len(data)
+            print(f'{rank=} {oldLo=} and {oldHi=} new_{lo=} and new_{hi=} and {localLo=}')
+            continue
 
 
         if mid < rank:
