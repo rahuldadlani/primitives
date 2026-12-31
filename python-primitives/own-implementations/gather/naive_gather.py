@@ -1,6 +1,6 @@
 from mpi4py import MPI
 
-def naive_scatter(data=None):
+def naive_gather(data=None):
 
     comm = MPI.COMM_WORLD
     rank = comm.Get_rank()
@@ -40,4 +40,4 @@ def naive_scatter(data=None):
         return data
 
 
-naive_scatter()
+naive_gather()
