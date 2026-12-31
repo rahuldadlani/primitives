@@ -2,19 +2,31 @@ from mpi4py import MPI
 import time
 
 def tree_scatter(data=None):
-
     DELAY = 0.1
     comm = MPI.COMM_WORLD
     rank = comm.Get_rank()
     size = comm.Get_size()
 
+    # DEBUGGING FLAGS
+    EXPECTED_RECV = False
+    RECVD_LO = False
+    RECVD = False
+    SEND = False
+    SAME = False
+    INITIAL = False
+    FINAL = True
+    NEW_LO_HI = False
+    ALL_RANKS = [i for i in range(size)]
+    RANKS = ALL_RANKS
+
+
     if rank == 0:
-        if size == 0:
+        if data == 0:
             print('No data to split!')
             return
 
         data = [i for i in range(size)]
-        print(f'INITIAL: Rank 0 has {data=}')
+        if INITIAL and rank in RANKS: print(f'INITIAL: Rank 0 has {data=}')
 
     lo = 0
     hi = size
@@ -25,60 +37,52 @@ def tree_scatter(data=None):
         mid = (lo + hi) // 2
 
         # only send if you're not sending to yourself and your rank is lo
-        if rank == lo and rank != mid and data: # send data
+        if rank == lo and rank != mid: # send data
             time.sleep(DELAY)
 
-            localMid = (rank + hi) // 2           
             splitIndex = len(data) // 2
 
             dataRightHalf = data[splitIndex:]
             dataLeftHalf = data[:splitIndex]
-            print(f'SEND: {rank=} sending {dataRightHalf=} to {localMid} {lo=} {hi=} {mid=}')
-            comm.send(dataRightHalf, dest=localMid, tag=11)
+            if SEND and rank in RANKS: print(f'SEND: {rank=} sending {dataRightHalf=} to {lo=} {hi=} {mid=}')
+            comm.send(dataRightHalf, dest=mid, tag=11)
 
             data = dataLeftHalf
 
         # only receive if you're not receiving from yourself and your rank is mid
         elif rank == mid and not received: # receive data
 
-            if lo == mid and lo != 0:
-                localLo = lo - 1
-            else:
-                localLo = lo
+            localLo = lo
+
+            if RECVD_LO and rank in RANKS: print(f'{rank=} {lo=} and {hi=} {size=}')
 
             if localLo == rank: # for when l=h=rank=0 to stop an infinite loop
                 hi = hi - 1
-                print(f'SAME: {rank=} {localLo=} {lo=} {hi=}')
-                continue
-
-            if lo == rank:
-                hi = hi - 1
+                if SAME and rank in RANKS: print(f'SAME: {rank=} {localLo=} {lo=} {hi=}')
                 continue
 
             received = True
 
             #print(f'EXPECTED RECV: {rank=} expecting data from {localLo}')
-            print(f'EXPECTED RECV: {rank=} expecting data from {lo}')
+
+            if EXPECTED_RECV and rank in RANKS: print(f'EXPECTED RECV: {rank=} expecting data from {localLo}')
             data = comm.recv(source=localLo, tag=11)
             #print(f'RECV\'D: {rank=} received {data=} from {localLo}')
-            print(f'RECV\'D: {rank=} received {data=} from {lo}')
-
-            oldLo = lo
-            oldHi = hi
+            if RECVD and rank in RANKS: print(f'RECV\'D: {rank=} received {data=} from {lo}')
 
             lo = rank
             hi = lo + len(data)
-            print(f'{rank=} {oldLo=} and {oldHi=} new_{lo=} and new_{hi=} and {localLo=}')
+            if NEW_LO_HI and rank in RANKS: print(f'{rank=} {lo=} {hi=}')
             continue
 
 
         if mid < rank:
-            lo = mid + 1
+            lo = mid
         else:
             hi = mid
 
 
-    print(f'FINAL: {rank=} has {data=} {lo=} {hi=}')
+    if FINAL and rank in RANKS: print(f'FINAL: {rank=} has {data=} {lo=} {hi=}')
     return data
 
 
