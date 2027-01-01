@@ -10,8 +10,12 @@ def ring_all_gather(data=None):
     data[rank] = [rank]
 
     for i in range(0, size - 1):
-        comm.send(data[(rank + i) % size], dest=(rank - 1) % size, tag=11)
-        data[(rank + i + 1) % size] = comm.recv(source=(rank + 1) % size, tag=11)
+        if rank % 2 == 0:
+            comm.send(data[(rank + i) % size], dest=(rank - 1) % size, tag=11)
+            data[(rank + i + 1) % size] = comm.recv(source=(rank + 1) % size, tag=11)
+        else:
+            data[(rank + i + 1) % size] = comm.recv(source=(rank + 1) % size, tag=11)
+            comm.send(data[(rank + i) % size], dest=(rank - 1) % size, tag=11)
 
     print(f'FINAL: {rank=} has {data=}')
     return data
