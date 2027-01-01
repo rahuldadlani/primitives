@@ -5,7 +5,7 @@ def naive_reduce(data=None):
     rank = comm.Get_rank()
     size = comm.Get_size()
 
-    data = [rank for _ in range(size)]
+    data = [10**rank * (i + 1) for i in range(size)]
 
     if rank == 0:
         for i in range(1, size):
