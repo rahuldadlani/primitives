@@ -7,7 +7,7 @@ def naive_gather(data=None):
     size = comm.Get_size()
 
     if rank == 0:
-        data = [0]
+        data = [[0]]
 
     else:
         data = [rank]
@@ -16,10 +16,7 @@ def naive_gather(data=None):
     if rank == 0:
         for i in range(1, size):
             print(f'{rank=} expecting from rank={i}')
-            recvd_data = comm.recv(source=i, tag=11)
-            for elem in recvd_data:
-                data.append(elem)
-
+            data.append(comm.recv(source=i, tag=11))
             print(f'{rank=} received {data=} from rank={i}')
 
     else:
